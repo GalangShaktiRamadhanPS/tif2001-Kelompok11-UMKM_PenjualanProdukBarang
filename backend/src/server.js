@@ -2,21 +2,23 @@ require('dotenv').config();
 
 const path = require('node:path');
 const fs = require('node:fs');
+const crypto = require('node:crypto');
 const { DatabaseSync } = require('node:sqlite');
 const bcrypt = require('bcryptjs');
 const cors = require('cors');
 const express = require('express');
 const jwt = require('jsonwebtoken');
-const { canTransitionOrderStatus, isValidOrderStatus } = require('./order-status');
+const { canCustomerCancelOrder, canTransitionOrderStatus, isValidOrderStatus } = require('./order-status');
 
 const app = express();
 const port = Number(process.env.PORT || 3000);
 const jwtSecret = process.env.JWT_SECRET || 'local-dev-only-change-this-secret';
 const databaseDirectory = path.join(__dirname, '..', 'data');
+const databasePath = process.env.DATABASE_PATH || path.join(databaseDirectory, 'localkarya.sqlite');
 
-fs.mkdirSync(databaseDirectory, { recursive: true });
+fs.mkdirSync(path.dirname(databasePath), { recursive: true });
 
-const database = new DatabaseSync(path.join(databaseDirectory, 'localkarya.sqlite'));
+const database = new DatabaseSync(databasePath);
 database.exec(`
   PRAGMA foreign_keys = ON;
   CREATE TABLE IF NOT EXISTS users (
@@ -25,6 +27,13 @@ database.exec(`
     email TEXT NOT NULL UNIQUE,
     password_hash TEXT NOT NULL,
     role TEXT NOT NULL DEFAULT 'customer' CHECK (role IN ('customer', 'admin')),
+    auth_version INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE TABLE IF NOT EXISTS password_reset_tokens (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    token_hash TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
   );
   CREATE TABLE IF NOT EXISTS products (
@@ -54,7 +63,12 @@ database.exec(`
   );
 `);
 
+if (!database.prepare('PRAGMA table_info(users)').all().some((column) => column.name === 'auth_version')) {
+  database.exec('ALTER TABLE users ADD COLUMN auth_version INTEGER NOT NULL DEFAULT 0');
+}
+
 const categories = ['Batik', 'Anyaman', 'Kerajinan Tangan', 'Aksesoris'];
+const frontendUrl = (process.env.FRONTEND_URL || 'http://127.0.0.1:5173').replace(/\/$/, '');
 const productCount = database.prepare('SELECT COUNT(*) AS count FROM products').get().count;
 
 if (productCount === 0) {
@@ -96,10 +110,15 @@ function authenticate(request, _response, next) {
 
   try {
     request.user = jwt.verify(token, jwtSecret);
-    return next();
   } catch {
     return next(httpError(401, 'Token tidak valid atau sudah kedaluwarsa.'));
   }
+
+  const user = database.prepare('SELECT auth_version AS authVersion FROM users WHERE id = ?').get(request.user.id);
+  if (!user || (request.user.authVersion ?? 0) !== user.authVersion) {
+    return next(httpError(401, 'Sesi tidak berlaku. Silakan login kembali.'));
+  }
+  return next();
 }
 
 function requireAdmin(request, _response, next) {
@@ -112,7 +131,7 @@ function safeUser(user) {
 }
 
 function issueToken(user) {
-  return jwt.sign(safeUser(user), jwtSecret, { expiresIn: '7d' });
+  return jwt.sign({ ...safeUser(user), authVersion: user.auth_version ?? 0 }, jwtSecret, { expiresIn: '7d' });
 }
 
 function parsePositiveInteger(value, fieldName) {
@@ -202,6 +221,62 @@ app.post('/api/auth/login', async (request, response, next) => {
       throw httpError(401, 'Email atau kata sandi salah.');
     }
     response.json({ user: safeUser(user), token: issueToken(user) });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.post('/api/auth/forgot-password', (request, response, next) => {
+  try {
+    const email = String(request.body.email || '').trim().toLowerCase();
+    const user = database.prepare('SELECT id FROM users WHERE email = ?').get(email);
+
+    if (user) {
+      const token = crypto.randomBytes(32).toString('hex');
+      const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+      const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
+      database.prepare('DELETE FROM password_reset_tokens WHERE user_id = ?').run(user.id);
+      database.prepare(`
+        INSERT INTO password_reset_tokens (user_id, token_hash, expires_at)
+        VALUES (?, ?, ?)
+      `).run(user.id, tokenHash, expiresAt);
+      console.info(`Tautan reset password lokal (berlaku 15 menit): ${frontendUrl}/?resetToken=${token}`);
+    }
+
+    response.status(202).json({
+      message: 'Jika email terdaftar, tautan reset akan muncul di terminal backend lokal dan berlaku 15 menit.',
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.post('/api/auth/reset-password', (request, response, next) => {
+  try {
+    const token = String(request.body.token || '');
+    const password = String(request.body.password || '');
+    if (token.length !== 64 || password.length < 8) {
+      throw httpError(400, 'Tautan reset tidak valid atau kedaluwarsa.');
+    }
+
+    const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+    database.exec('BEGIN IMMEDIATE');
+    try {
+      const reset = database.prepare(`
+        SELECT user_id FROM password_reset_tokens
+        WHERE token_hash = ? AND expires_at > ?
+      `).get(tokenHash, new Date().toISOString());
+      if (!reset) throw httpError(400, 'Tautan reset tidak valid atau kedaluwarsa.');
+
+      const passwordHash = bcrypt.hashSync(password, 10);
+      database.prepare('UPDATE users SET password_hash = ?, auth_version = auth_version + 1 WHERE id = ?').run(passwordHash, reset.user_id);
+      database.prepare('DELETE FROM password_reset_tokens WHERE user_id = ?').run(reset.user_id);
+      database.exec('COMMIT');
+      response.json({ message: 'Kata sandi berhasil diubah. Silakan masuk dengan kata sandi baru.' });
+    } catch (error) {
+      database.exec('ROLLBACK');
+      throw error;
+    }
   } catch (error) {
     next(error);
   }
@@ -325,6 +400,35 @@ app.get('/api/orders/me', authenticate, (request, response) => {
     FROM order_items WHERE order_id = ?
   `);
   response.json(orders.map((order) => ({ ...order, items: getItems.all(order.id) })));
+});
+
+app.patch('/api/orders/:id/cancel', authenticate, (request, response, next) => {
+  try {
+    const id = parsePositiveInteger(request.params.id, 'id');
+    database.exec('BEGIN IMMEDIATE');
+    try {
+      const order = database.prepare('SELECT id, status FROM orders WHERE id = ? AND user_id = ?')
+        .get(id, request.user.id);
+      if (!order) throw httpError(404, 'Pesanan tidak ditemukan.');
+      if (!canCustomerCancelOrder(order.status)) {
+        throw httpError(409, 'Pesanan hanya dapat dibatalkan sebelum dikirim.');
+      }
+
+      const items = database.prepare('SELECT product_id, quantity FROM order_items WHERE order_id = ?').all(id);
+      const restoreStock = database.prepare('UPDATE products SET stock = stock + ? WHERE id = ?');
+      for (const item of items) {
+        if (item.product_id !== null) restoreStock.run(item.quantity, item.product_id);
+      }
+      database.prepare('UPDATE orders SET status = ? WHERE id = ?').run('cancelled', id);
+      database.exec('COMMIT');
+      response.json({ id, status: 'cancelled' });
+    } catch (error) {
+      database.exec('ROLLBACK');
+      throw error;
+    }
+  } catch (error) {
+    next(error);
+  }
 });
 
 app.get('/api/admin/dashboard', authenticate, requireAdmin, (_request, response) => {

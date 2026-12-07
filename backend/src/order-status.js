@@ -9,4 +9,8 @@ function canTransitionOrderStatus(currentStatus, nextStatus) {
     && (currentStatus !== 'cancelled' || nextStatus === 'cancelled');
 }
 
-module.exports = { canTransitionOrderStatus, isValidOrderStatus };
+function canCustomerCancelOrder(status) {
+  return status === 'pending' || status === 'processing';
+}
+
+module.exports = { canCustomerCancelOrder, canTransitionOrderStatus, isValidOrderStatus };

@@ -31,6 +31,8 @@ Untuk masuk sebagai admin lokal, gunakan kredensial demo yang tercantum di `back
 ## Fitur
 
 - Katalog produk, pencarian, dan filter kategori yang mengambil data dari API.
-- Keranjang belanja dan checkout melalui `POST /api/orders`.
-- Daftar akun, login, dan riwayat pesanan pelanggan.
+- Halaman keranjang di `/keranjang` dan checkout melalui `POST /api/orders`.
+- Halaman riwayat di `/riwayat` dengan filter Menunggu, Batal, dan Selesai serta pembatalan untuk pesanan yang belum dikirim.
+- Daftar akun dan login pelanggan.
+- Reset kata sandi demo lokal melalui tautan yang dicetak backend.
 - Dashboard admin untuk ringkasan toko, CRUD produk, dan pembaruan status pesanan.
