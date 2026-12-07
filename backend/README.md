@@ -17,6 +17,12 @@ Server berjalan di `http://localhost:3000`. Endpoint pemeriksaan: `GET /api/heal
 
 Admin demo lokal: `admin@localkarya.test` / `KediriDemo123!`. Ganti `JWT_SECRET` dan `ADMIN_PASSWORD` di `.env` sebelum memakai backend di lingkungan selain lokal. Kredensial demo ini tidak aman untuk produksi.
 
+### Lupa kata sandi (demo lokal)
+
+Di halaman login, pilih **Lupa kata sandi?** dan masukkan email akun. Jika akun ditemukan, backend mencetak tautan reset ke terminal tempat `npm run dev` berjalan. Buka tautan tersebut di browser dan buat kata sandi baru. Token hanya berlaku 15 menit dan hanya dapat digunakan sekali.
+
+Fitur ini hanya untuk demo lokal: tautan tidak dikirim lewat email. Jangan gunakan mode ini di produksi; integrasikan pengiriman email dan konfigurasi `FRONTEND_URL` yang sesuai.
+
 ## Menjalankan tes
 
 ```powershell
@@ -32,6 +38,7 @@ npm test
 - `POST /api/auth/login` dengan `{ "email", "password" }`
 - `POST /api/orders` dengan token customer dan `{ "items": [{ "productId", "quantity" }] }`
 - `GET /api/orders/me` dengan token pengguna
+- `PATCH /api/orders/:id/cancel` untuk membatalkan pesanan milik sendiri yang masih menunggu/diproses; stok dikembalikan otomatis
 - `POST /api/products`, `PUT /api/products/:id`, `DELETE /api/products/:id` (admin)
 - `GET /api/admin/dashboard`, `GET /api/admin/orders`, `PATCH /api/admin/orders/:id/status` (admin)
 

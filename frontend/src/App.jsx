@@ -16,6 +16,12 @@ const orderStatus = {
   cancelled: 'Dibatalkan',
 };
 
+const orderStatusFilters = [
+  { id: 'menunggu', label: 'Menunggu', statuses: ['pending', 'processing', 'shipped'] },
+  { id: 'batal', label: 'Batal', statuses: ['cancelled'] },
+  { id: 'selesai', label: 'Selesai', statuses: ['completed'] },
+];
+
 function readStored(key, fallback) {
   try {
     const value = localStorage.getItem(key);
@@ -65,7 +71,8 @@ function App() {
   const [loadError, setLoadError] = useState('');
   const [cart, setCart] = useState(() => readStored('localkarya-cart', []));
   const [session, setSession] = useState(() => readStored('localkarya-session', null));
-  const [dialog, setDialog] = useState('');
+  const [resetToken, setResetToken] = useState(() => new URLSearchParams(window.location.search).get('resetToken') || '');
+  const [dialog, setDialog] = useState(() => new URLSearchParams(window.location.search).has('resetToken') ? 'reset' : '');
   const [notice, setNotice] = useState('');
 
   const loadCatalog = useCallback(async () => {
@@ -104,6 +111,8 @@ function App() {
   }, [notice]);
 
   const cartCount = useMemo(() => cart.reduce((sum, item) => sum + item.quantity, 0), [cart]);
+  const path = window.location.pathname.replace(/\/+$/, '') || '/';
+  const currentPage = path === '/keranjang' ? 'cart' : path === '/riwayat' ? 'orders' : 'home';
 
   function addToCart(product) {
     if (product.stock < 1) return;
@@ -142,6 +151,14 @@ function App() {
     setNotice('Anda sudah keluar dari akun.');
   }
 
+  function clearResetToken(nextDialog = '') {
+    const url = new URL(window.location.href);
+    url.searchParams.delete('resetToken');
+    window.history.replaceState(null, '', url);
+    setResetToken('');
+    setDialog(nextDialog);
+  }
+
   async function checkout() {
     if (!session) {
       setDialog('auth');
@@ -155,9 +172,8 @@ function App() {
         body: { items: cart.map(({ id, quantity }) => ({ productId: id, quantity })) },
       });
       setCart([]);
-      setDialog('orders');
-      setNotice('Pesanan berhasil dibuat. Terima kasih sudah mendukung UMKM lokal!');
-      await loadCatalog();
+      localStorage.setItem('localkarya-cart', JSON.stringify([]));
+      window.location.assign('/riwayat');
     } catch (error) {
       setNotice(error.message);
       await loadCatalog();
@@ -168,37 +184,42 @@ function App() {
     <div className="site-shell">
       <div className="announcement"><span className="announcement-spark">✳</span> Beli lokal, hidupkan cerita dari Kediri <span className="announcement-spark">✳</span></div>
       <header className="site-header">
-        <a className="brand" href="#beranda" aria-label="LokalKarya beranda">
+        <a className="brand" href="/#beranda" aria-label="LokalKarya beranda">
           <span className="brand-mark"><Icon name="leaf" size={23} /></span>
           <span className="brand-copy"><strong>lokalkarya</strong><small>KEDIRI, JAWA TIMUR</small></span>
         </a>
         <nav className="main-nav" aria-label="Navigasi utama">
-          <a className="nav-active" href="#koleksi">Jelajahi</a>
-          <a href="#cerita">Cerita kami</a>
+          <a className={currentPage === 'home' ? 'nav-active' : ''} href="/#koleksi">Jelajahi</a>
+          <a href="/#cerita">Cerita kami</a>
+          <a className={currentPage === 'orders' ? 'nav-active' : ''} href="/riwayat">Riwayat</a>
         </nav>
         <div className="header-actions">
           {session?.user.role === 'admin' && <button className="admin-link" onClick={() => setDialog('admin')}>Dashboard</button>}
           {session ? (
             <div className="account-menu">
-              <button className="account-button" onClick={() => setDialog('orders')} aria-label="Lihat akun dan pesanan"><Icon name="user" /><span className="account-name">{session.user.name.split(' ')[0]}</span></button>
+              <a className="account-button" href="/riwayat" aria-label="Lihat riwayat pembelian"><Icon name="user" /><span className="account-name">{session.user.name.split(' ')[0]}</span></a>
               <button className="icon-button logout-button" title="Keluar" onClick={signOut}><Icon name="logout" /></button>
             </div>
           ) : (
             <button className="login-button" onClick={() => setDialog('auth')}><Icon name="user" /><span>Masuk</span></button>
           )}
-          <button className="cart-button" onClick={() => setDialog('cart')} aria-label={`Buka keranjang, ${cartCount} barang`}>
+          <a className="cart-button" href="/keranjang" aria-label={`Buka keranjang, ${cartCount} barang`}>
             <Icon name="bag" /><span className="cart-label">Keranjang</span>{cartCount > 0 && <span className="cart-count">{cartCount}</span>}
-          </button>
+          </a>
         </div>
       </header>
 
-      <main>
+      {currentPage === 'cart' ? (
+        <CartPage cart={cart} onUpdate={updateQuantity} onCheckout={checkout} />
+      ) : currentPage === 'orders' ? (
+        <OrdersPage session={session} onLogin={() => setDialog('auth')} />
+      ) : <main>
         <section className="hero" id="beranda">
           <div className="hero-copy">
             <div className="eyebrow"><span /> DIBUAT DENGAN HATI, DARI KEDIRI</div>
             <h1>Setiap karya<br />punya <em>cerita.</em></h1>
             <p>Temukan benda-benda istimewa yang dibuat oleh tangan-tangan terampil pengrajin lokal Kediri.</p>
-            <a className="primary-button" href="#koleksi">Jelajahi koleksi <Icon name="arrow" size={18} /></a>
+            <a className="primary-button" href="/#koleksi">Jelajahi koleksi <Icon name="arrow" size={18} /></a>
             <div className="hero-note"><span className="note-seal">✿</span><span><strong>100% karya lokal</strong><small>Dibuat oleh UMKM Kediri</small></span></div>
           </div>
           <div className="hero-art" aria-label="Kain batik dan kerajinan tangan khas Kediri">
@@ -250,16 +271,15 @@ function App() {
           <div className="maker-stamp">KEDIRI<br /><span>✳</span><br />LOCAL</div>
           <div><div className="eyebrow"><span /> DARI TANGAN PENGRAJIN</div><h2>Beli satu karya,<br /><em>dukung satu cerita.</em></h2></div>
           <p>Setiap pesanan membantu pengrajin lokal menjaga tradisi sekaligus membawa karyanya lebih jauh. Terima kasih sudah memilih karya lokal.</p>
-          <a href="#koleksi" aria-label="Lihat koleksi"><Icon name="arrow" size={23} /></a>
+          <a href="/#koleksi" aria-label="Lihat koleksi"><Icon name="arrow" size={23} /></a>
         </section>
-      </main>
+      </main>}
 
-      <footer className="site-footer"><a className="brand footer-brand" href="#beranda"><span className="brand-mark"><Icon name="leaf" size={20} /></span><span className="brand-copy"><strong>lokalkarya</strong><small>KEDIRI, JAWA TIMUR</small></span></a><span>Dengan bangga, dari Kediri. <span className="footer-heart">♥</span></span><span>© {new Date().getFullYear()} LokalKarya</span></footer>
+      <footer className="site-footer"><a className="brand footer-brand" href="/#beranda"><span className="brand-mark"><Icon name="leaf" size={20} /></span><span className="brand-copy"><strong>lokalkarya</strong><small>KEDIRI, JAWA TIMUR</small></span></a><span>Dengan bangga, dari Kediri. <span className="footer-heart">♥</span></span><span>© {new Date().getFullYear()} LokalKarya</span></footer>
 
       {notice && <div className="toast" role="status">{notice}</div>}
-      {dialog === 'auth' && <AuthDialog onClose={() => setDialog('')} onSubmit={authenticate} />}
-      {dialog === 'cart' && <CartDialog cart={cart} onClose={() => setDialog('')} onUpdate={updateQuantity} onCheckout={checkout} />}
-      {dialog === 'orders' && <OrdersDialog session={session} onClose={() => setDialog('')} onLogin={() => setDialog('auth')} />}
+      {dialog === 'auth' && <AuthDialog onClose={() => setDialog('')} onSubmit={authenticate} onForgotPassword={(email) => api('/auth/forgot-password', { method: 'POST', body: { email } })} />}
+      {dialog === 'reset' && <ResetPasswordDialog onClose={() => clearResetToken()} onSubmit={(password) => api('/auth/reset-password', { method: 'POST', body: { token: resetToken, password } }).then(() => { clearResetToken('auth'); setNotice('Kata sandi berhasil diubah. Silakan masuk.'); })} />}
       {dialog === 'admin' && session?.user.role === 'admin' && <AdminDialog session={session} categories={categories} onClose={() => setDialog('')} onChanged={async (message) => { setNotice(message); await loadCatalog(); }} />}
     </div>
   );
@@ -282,10 +302,11 @@ function DialogFrame({ title, subtitle, onClose, children, wide = false }) {
   );
 }
 
-export function AuthDialog({ onClose, onSubmit }) {
+export function AuthDialog({ onClose, onSubmit, onForgotPassword }) {
   const [mode, setMode] = useState('login');
   const [form, setForm] = useState({ name: '', email: '', password: '' });
   const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   async function submit(event) {
@@ -293,7 +314,12 @@ export function AuthDialog({ onClose, onSubmit }) {
     setError('');
     setSubmitting(true);
     try {
-      await onSubmit(form, mode);
+      if (mode === 'forgot') {
+        const result = await onForgotPassword(form.email);
+        setSuccess(result.message);
+      } else {
+        await onSubmit(form, mode);
+      }
     } catch (requestError) {
       setError(requestError.message);
     } finally {
@@ -302,54 +328,217 @@ export function AuthDialog({ onClose, onSubmit }) {
   }
 
   return (
-    <DialogFrame title={mode === 'login' ? 'Senang melihatmu.' : 'Mulai perjalananmu.'} subtitle={mode === 'login' ? 'Masuk untuk melihat pesanan dan belanja karya lokal.' : 'Buat akun untuk mendukung cerita dari Kediri.'} onClose={onClose}>
+    <DialogFrame title={mode === 'login' ? 'Senang melihatmu.' : mode === 'register' ? 'Mulai perjalananmu.' : 'Lupa kata sandi?'} subtitle={mode === 'login' ? 'Masuk untuk melihat pesanan dan belanja karya lokal.' : mode === 'register' ? 'Buat akun untuk mendukung cerita dari Kediri.' : 'Masukkan email akunmu untuk membuat tautan reset.'} onClose={onClose}>
       <form className="form-stack" onSubmit={submit}>
         {mode === 'register' && <label>Nama lengkap<input required autoComplete="name" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} placeholder="Namamu" /></label>}
         <label>Email<input required type="email" autoComplete="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} placeholder="nama@email.com" /></label>
-        <label>Kata sandi<input required type="password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} minLength={mode === 'register' ? 8 : undefined} value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} placeholder={mode === 'register' ? 'Minimal 8 karakter' : 'Masukkan kata sandi'} /></label>
+        {mode !== 'forgot' && <label>Kata sandi<input required type="password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} minLength={mode === 'register' ? 8 : undefined} value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} placeholder={mode === 'register' ? 'Minimal 8 karakter' : 'Masukkan kata sandi'} /></label>}
         {error && <p className="form-error" role="alert">{error}</p>}
-        <button className="primary-button full-button" disabled={submitting}>{submitting ? 'Mohon tunggu...' : mode === 'login' ? 'Masuk ke akun' : 'Buat akun'}</button>
-        <p className="form-switch">{mode === 'login' ? 'Belum punya akun?' : 'Sudah punya akun?'} <button type="button" onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError(''); }}>{mode === 'login' ? 'Daftar di sini' : 'Masuk'}</button></p>
+        {success && <p className="form-success" role="status">{success}</p>}
+        {!success && <button className="primary-button full-button" disabled={submitting}>{submitting ? 'Mohon tunggu...' : mode === 'login' ? 'Masuk ke akun' : mode === 'register' ? 'Buat akun' : 'Buat tautan reset'}</button>}
+        {mode === 'login' && <><p className="form-switch">Belum punya akun? <button type="button" onClick={() => { setMode('register'); setError(''); setSuccess(''); }}>Daftar di sini</button></p><p className="form-switch"><button type="button" onClick={() => { setMode('forgot'); setError(''); setSuccess(''); }}>Lupa kata sandi?</button></p></>}
+        {mode === 'register' && <p className="form-switch">Sudah punya akun? <button type="button" onClick={() => { setMode('login'); setError(''); setSuccess(''); }}>Masuk</button></p>}
+        {mode === 'forgot' && <p className="form-switch"><button type="button" onClick={() => { setMode('login'); setError(''); setSuccess(''); }}>Kembali ke login</button></p>}
       </form>
     </DialogFrame>
   );
 }
 
-function CartDialog({ cart, onClose, onUpdate, onCheckout }) {
-  const subtotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+export function ResetPasswordDialog({ onClose, onSubmit }) {
+  const [password, setPassword] = useState('');
+  const [confirmation, setConfirmation] = useState('');
+  const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+
+  async function submit(event) {
+    event.preventDefault();
+    setError('');
+    if (password !== confirmation) {
+      setError('Konfirmasi kata sandi tidak sama.');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      await onSubmit(password);
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   return (
-    <DialogFrame title="Keranjang karyamu." subtitle={cart.length ? 'Karya pilihanmu siap dibawa pulang.' : 'Sepertinya keranjangmu masih kosong.'} onClose={onClose}>
-      {cart.length ? <>
-        <div className="cart-items">{cart.map((item) => (
-          <div className="cart-item" key={item.id}><ProductArtwork product={item} /><div className="cart-item-info"><strong>{item.name}</strong><small>{formatRupiah(item.price)}</small><div className="quantity-control"><button aria-label="Kurangi jumlah" onClick={() => onUpdate(item.id, item.quantity - 1)}><Icon name="minus" size={14} /></button><span>{item.quantity}</span><button aria-label="Tambah jumlah" disabled={item.quantity >= item.stock} onClick={() => onUpdate(item.id, item.quantity + 1)}><Icon name="plus" size={14} /></button></div></div><strong className="cart-line-total">{formatRupiah(item.price * item.quantity)}</strong></div>
-        ))}</div>
-        <div className="cart-summary"><span>Subtotal</span><strong>{formatRupiah(subtotal)}</strong><small>Ongkos kirim akan diinformasikan oleh penjual.</small></div>
-        <button className="primary-button full-button" onClick={onCheckout}>Buat pesanan <Icon name="arrow" size={18} /></button>
-      </> : <div className="empty-cart"><span>♡</span><p>Yuk, temukan karya lokal yang kamu suka.</p><button className="primary-button full-button" onClick={onClose}>Jelajahi koleksi</button></div>}
+    <DialogFrame title="Buat kata sandi baru." subtitle="Gunakan minimal 8 karakter untuk melindungi akunmu." onClose={onClose}>
+      <form className="form-stack" onSubmit={submit}>
+        <label>Kata sandi baru<input required type="password" autoComplete="new-password" minLength={8} value={password} onChange={(event) => setPassword(event.target.value)} /></label>
+        <label>Ulangi kata sandi<input required type="password" autoComplete="new-password" minLength={8} value={confirmation} onChange={(event) => setConfirmation(event.target.value)} /></label>
+        {error && <p className="form-error" role="alert">{error}</p>}
+        <button className="primary-button full-button" disabled={submitting}>{submitting ? 'Menyimpan...' : 'Simpan kata sandi baru'}</button>
+      </form>
     </DialogFrame>
   );
 }
 
-function OrdersDialog({ session, onClose, onLogin }) {
+export function CartPage({ cart, onUpdate, onCheckout }) {
+  const subtotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  return (
+    <main className="account-page">
+      <div className="page-heading">
+        <div className="eyebrow"><span /> KARYA PILIHANMU</div>
+        <h1>Keranjang karyamu.</h1>
+        <p>Periksa kembali pilihanmu sebelum membuat pesanan.</p>
+      </div>
+      {cart.length ? (
+        <div className="cart-page-layout">
+          <div className="cart-page-items">{cart.map((item) => (
+            <article className="cart-item" key={item.id}>
+              <ProductArtwork product={item} />
+              <div className="cart-item-info">
+                <strong>{item.name}</strong>
+                <small>{formatRupiah(item.price)} per item</small>
+                <div className="quantity-control">
+                  <button aria-label={`Kurangi jumlah ${item.name}`} onClick={() => onUpdate(item.id, item.quantity - 1)}><Icon name="minus" size={14} /></button>
+                  <span>{item.quantity}</span>
+                  <button aria-label={`Tambah jumlah ${item.name}`} disabled={item.quantity >= item.stock} onClick={() => onUpdate(item.id, item.quantity + 1)}><Icon name="plus" size={14} /></button>
+                </div>
+              </div>
+              <strong className="cart-line-total">{formatRupiah(item.price * item.quantity)}</strong>
+            </article>
+          ))}</div>
+          <aside className="cart-summary-panel">
+            <h2>Ringkasan belanja</h2>
+            <div><span>Jumlah barang</span><strong>{cart.reduce((sum, item) => sum + item.quantity, 0)}</strong></div>
+            <div><span>Subtotal</span><strong>{formatRupiah(subtotal)}</strong></div>
+            <p>Ongkos kirim akan diinformasikan oleh penjual.</p>
+            <button className="primary-button full-button" onClick={onCheckout}>Buat pesanan <Icon name="arrow" size={18} /></button>
+          </aside>
+        </div>
+      ) : (
+        <div className="page-empty">
+          <span>♡</span>
+          <h2>Keranjangmu masih kosong.</h2>
+          <p>Yuk, temukan karya lokal yang kamu suka.</p>
+          <a className="primary-button" href="/#koleksi">Jelajahi koleksi <Icon name="arrow" size={18} /></a>
+        </div>
+      )}
+    </main>
+  );
+}
+
+export function OrdersPage({ session, onLogin }) {
   const [orders, setOrders] = useState([]);
+  const [activeFilter, setActiveFilter] = useState('menunggu');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(Boolean(session));
-  useEffect(() => {
-    if (!session) return;
-    api('/orders/me', { token: session.token })
-      .then(setOrders)
-      .catch((requestError) => setError(requestError.message))
-      .finally(() => setLoading(false));
+  const [confirmingOrderId, setConfirmingOrderId] = useState(null);
+  const [cancellingOrderId, setCancellingOrderId] = useState(null);
+  const [cancelError, setCancelError] = useState('');
+  const [cancelSuccess, setCancelSuccess] = useState('');
+
+  const loadOrders = useCallback(async () => {
+    if (!session) {
+      setOrders([]);
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+    setError('');
+    try {
+      setOrders(await api('/orders/me', { token: session.token }));
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setLoading(false);
+    }
   }, [session]);
 
+  useEffect(() => {
+    loadOrders();
+  }, [loadOrders]);
+
+  async function cancelOrder(orderId) {
+    setCancellingOrderId(orderId);
+    setCancelError('');
+    setCancelSuccess('');
+    try {
+      await api(`/orders/${orderId}/cancel`, { method: 'PATCH', token: session.token });
+      setOrders((current) => current.map((order) => order.id === orderId ? { ...order, status: 'cancelled' } : order));
+      setActiveFilter('batal');
+      setConfirmingOrderId(null);
+      setCancelSuccess(`Pesanan #${String(orderId).padStart(4, '0')} berhasil dibatalkan.`);
+    } catch (requestError) {
+      setCancelError(requestError.message);
+    } finally {
+      setCancellingOrderId(null);
+    }
+  }
+
+  const selectedFilter = orderStatusFilters.find((filter) => filter.id === activeFilter);
+  const filteredOrders = orders.filter((order) => selectedFilter.statuses.includes(order.status));
+
   return (
-    <DialogFrame title="Pesananmu." subtitle={session ? 'Semua cerita belanjamu, tersimpan di sini.' : 'Masuk dulu untuk melihat pesananmu.'} onClose={onClose}>
-      {!session ? <button className="primary-button full-button" onClick={onLogin}>Masuk ke akun <Icon name="arrow" size={18} /></button>
-        : loading ? <div className="loading-state compact"><span className="loader" />Memuat pesanan...</div>
-          : error ? <p className="form-error" role="alert">{error}</p>
-            : orders.length === 0 ? <div className="empty-cart"><span>✿</span><p>Belum ada pesanan. Setiap karya punya cerita untukmu.</p></div>
-              : <div className="order-list">{orders.map((order) => <article className="order-card" key={order.id}><div className="order-top"><strong>Pesanan #{String(order.id).padStart(4, '0')}</strong><span className={`status-pill status-${order.status}`}>{orderStatus[order.status] || order.status}</span></div><small>{formatDate(order.createdAt)}</small><div className="order-items">{order.items.map((item, index) => <span key={`${order.id}-${index}`}>{item.name} × {item.quantity}</span>)}</div><div className="order-total"><span>Total</span><strong>{formatRupiah(order.total)}</strong></div></article>)}</div>}
-    </DialogFrame>
+    <main className="account-page history-page">
+      <div className="page-heading">
+        <div className="eyebrow"><span /> PESANANMU</div>
+        <h1>Riwayat pembelian.</h1>
+        <p>Lihat status dan rincian karya yang pernah kamu pesan.</p>
+      </div>
+      {!session ? (
+        <div className="page-empty">
+          <span>✿</span>
+          <h2>Masuk untuk melihat riwayat.</h2>
+          <p>Riwayat pembelian tersimpan di akunmu.</p>
+          <button className="primary-button" onClick={onLogin}>Masuk ke akun <Icon name="arrow" size={18} /></button>
+        </div>
+      ) : loading ? (
+        <div className="loading-state"><span className="loader" />Memuat riwayat pembelian...</div>
+      ) : error ? (
+        <div className="error-state">
+          <span className="error-mark">!</span>
+          <div><strong>Riwayat belum bisa dimuat</strong><p>{error}</p><button className="text-button" onClick={loadOrders}>Coba lagi <Icon name="arrow" size={15} /></button></div>
+        </div>
+      ) : (
+        <>
+          <div className="history-tabs" role="group" aria-label="Filter riwayat pembelian">
+            {orderStatusFilters.map((filter) => {
+              const count = orders.filter((order) => filter.statuses.includes(order.status)).length;
+              return <button key={filter.id} type="button" aria-pressed={activeFilter === filter.id} className={activeFilter === filter.id ? 'active' : ''} onClick={() => setActiveFilter(filter.id)}>{filter.label}<span>{count}</span></button>;
+            })}
+          </div>
+          {cancelSuccess && <p className="cancel-feedback" role="status">{cancelSuccess}</p>}
+          {cancelError && <p className="form-error cancel-feedback" role="alert">{cancelError}</p>}
+          {filteredOrders.length === 0 ? (
+            <div className="history-empty"><span>✿</span><p>Belum ada pesanan dengan status {selectedFilter.label.toLowerCase()}.</p></div>
+          ) : (
+            <div className="order-list history-list" aria-label={`Pesanan ${selectedFilter.label}`}>
+              {filteredOrders.map((order) => (
+                <article className="order-card" key={order.id}>
+                  <div className="order-top"><strong>Pesanan #{String(order.id).padStart(4, '0')}</strong><span className={`status-pill status-${order.status}`}>{orderStatus[order.status] || order.status}</span></div>
+                  <small>{formatDate(order.createdAt)}</small>
+                  <ul className="order-items">{order.items.map((item, index) => <li key={`${order.id}-${index}`}><span>{item.name} × {item.quantity}</span><strong>{formatRupiah(item.price * item.quantity)}</strong></li>)}</ul>
+                  <div className="order-total"><span>Total pembelian</span><strong>{formatRupiah(order.total)}</strong></div>
+                  {['pending', 'processing'].includes(order.status) && (
+                    <div className="order-actions">
+                      {confirmingOrderId === order.id ? (
+                        <div className="order-cancel-confirm">
+                          <span>Yakin ingin membatalkan pesanan ini?</span>
+                          <button className="cancel-order-button danger-text" disabled={cancellingOrderId === order.id} onClick={() => cancelOrder(order.id)}>{cancellingOrderId === order.id ? 'Membatalkan...' : 'Ya, batalkan'}</button>
+                          <button className="cancel-order-button" disabled={cancellingOrderId === order.id} onClick={() => setConfirmingOrderId(null)}>Jangan jadi</button>
+                        </div>
+                      ) : (
+                        <button className="cancel-order-button danger-text" onClick={() => { setConfirmingOrderId(order.id); setCancelError(''); }}>Batalkan pesanan</button>
+                      )}
+                    </div>
+                  )}
+                </article>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+    </main>
   );
 }
 
