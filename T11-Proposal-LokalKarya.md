@@ -112,7 +112,7 @@ Catat prasyarat, langkah, hasil aktual, hasil yang diharapkan, dan bukti. Gunaka
 
 ### 2.4 CI dan hasil verifikasi lokal
 
-Workflow GitHub Actions di `.github/workflows/ci.yml` berjalan pada push dan pull request, menyiapkan Node.js 22, menjalankan `npm ci` dan `npm test` di `backend/` serta `frontend/`, lalu membangun frontend. Workflow tidak memerlukan secret deployment. CI pada branch utama setelah PR #17 berhasil di commit `a9dbee7`. CI untuk PR #18 juga berhasil; perubahan teknis #11–#16 menunggu review dan merge.
+Workflow GitHub Actions di `.github/workflows/ci.yml` berjalan pada push dan pull request, menyiapkan Node.js 22, menjalankan `npm ci` dan `npm test` di `backend/` serta `frontend/`, lalu membangun frontend. Workflow tidak memerlukan secret deployment. CI pada branch utama setelah PR #17 berhasil di commit `a9dbee7`. CI PR #18 berhasil sebelum merge; issue teknis #11–#16 kemudian ditutup otomatis saat PR tersebut digabung.
 
 Validasi lokal pada 10 Desember 2026 menggunakan Node.js 24.16.0: **6/6 tes backend dan 15/15 tes frontend lulus, serta build produksi frontend berhasil** setelah `npm ci`. Tes API memakai database sementara; tes UI mencakup katalog, loading/error/kosong, produk stok rendah, CRUD admin, dan perubahan status pesanan. Pemeriksaan browser lokal pada lebar 320, 390, 700, 1.024, dan 1.440 px tidak menunjukkan horizontal overflow; pencarian Batik dan filter Anyaman menampilkan hasil yang sesuai. Ini bukan bukti uji pengguna atau deployment.
 
@@ -132,13 +132,13 @@ Validasi lokal pada 10 Desember 2026 menggunakan Node.js 24.16.0: **6/6 tes back
 
 Repositori: [GalangShaktiRamadhanPS/tif2001-Kelompok11-UMKM_PenjualanProdukBarang](https://github.com/GalangShaktiRamadhanPS/tif2001-Kelompok11-UMKM_PenjualanProdukBarang).
 
-Pada 10 Desember 2026, tersedia milestone [Sprint 1](https://github.com/GalangShaktiRamadhanPS/tif2001-Kelompok11-UMKM_PenjualanProdukBarang/milestone/1) tanpa due date serta delapan issue (#9–#16), seluruhnya ditugaskan kepada `@GalangShaktiRamadhanPS`. Issue terkait tersedia di [Sprint Board UMKM_PenjualanProdukBarang](https://github.com/users/GalangShaktiRamadhanPS/projects/1). Issue #9 dan #10 tetap memerlukan keputusan/persetujuan formal yang tidak dapat diberikan atas nama anggota lain. Pekerjaan teknis #11–#16 sudah diajukan melalui PR #18; issue tersebut belum selesai di remote sampai PR diverifikasi dan digabung.
+Pada 10 Desember 2026, tersedia milestone [Sprint 1](https://github.com/GalangShaktiRamadhanPS/tif2001-Kelompok11-UMKM_PenjualanProdukBarang/milestone/1) tanpa due date serta delapan issue (#9–#16), seluruhnya ditugaskan kepada `@GalangShaktiRamadhanPS`. Issue terkait tersedia di [Sprint Board UMKM_PenjualanProdukBarang](https://github.com/users/GalangShaktiRamadhanPS/projects/1). Issue #9 dan #10 tetap memerlukan keputusan/persetujuan formal yang tidak dapat diberikan atas nama anggota lain. Pekerjaan teknis #11–#16 telah digabung melalui PR #18 dan issue tersebut tertutup otomatis.
 
-Board tersebut sudah ada sebelum pemeriksaan dan berstatus **private**. Kolom yang tersedia adalah `Backlog`, `Ready`, `In progress`, `In review`, dan `Done`; delapan issue berada di `Backlog`. Penugasan GitHub mencerminkan bahwa Galang mengambil tanggung jawab atas seluruh backlog aktif. Label repositori yang dipakai adalah `documentation` dan `enhancement`.
+Board tersebut sudah ada sebelum pemeriksaan dan berstatus **private**. Kolom yang tersedia adalah `Backlog`, `Ready`, `In progress`, `In review`, dan `Done`. Setelah PR #18 digabung, issue #9 dan #10 tetap berada di `Backlog`, sedangkan issue #11–#16 berada di `Done`. Penugasan GitHub mencerminkan bahwa Galang mengambil tanggung jawab atas backlog aktif. Label repositori yang dipakai adalah `documentation` dan `enhancement`.
 
 Pull request [#17](https://github.com/GalangShaktiRamadhanPS/tif2001-Kelompok11-UMKM_PenjualanProdukBarang/pull/17) sudah digabung ke `main` pada commit `a9dbee7`; CI push setelah merge berhasil. Merge dilakukan dengan bypass approval atas permintaan pemilik repo. Tidak ada approval reviewer, sehingga ini bukan bukti bahwa aturan review disetujui tim atau layak dilewati pada PR selanjutnya. Template issue sekarang tersedia pada branch utama.
 
-Pull request [#18](https://github.com/GalangShaktiRamadhanPS/tif2001-Kelompok11-UMKM_PenjualanProdukBarang/pull/18) mengajukan pekerjaan teknis untuk issue #11–#16. Check `test-and-build` pada commit `dd83bfa` berhasil; PR masih terbuka dan membutuhkan approval reviewer sebelum dapat digabung. Tidak ada approval yang tercatat, sehingga PR tidak dilewati atau digabung dengan bypass.
+Pull request [#18](https://github.com/GalangShaktiRamadhanPS/tif2001-Kelompok11-UMKM_PenjualanProdukBarang/pull/18) mengajukan pekerjaan teknis untuk issue #11–#16. Check `test-and-build` berhasil pada commit implementasi dan pembaruan dokumen. PR digabung pada 10 Desember 2026 dengan bypass approval atas permintaan pemilik repo; tidak ada approval reviewer yang tercatat. Issue #11–#16 tertutup otomatis setelah merge. Ini bukan bukti bahwa aturan review disetujui tim atau layak dilewati pada PR selanjutnya.
 
 ### 3.2 Backlog usulan Sprint 1
 
@@ -177,7 +177,7 @@ Template issue yang disiapkan:
 - [ ] Sepakati kebijakan review/branch protection dengan pihak yang berwenang sebelum menyatakan issue #10 selesai.
 - [x] Pull request #17 digabung; CI main dan template issue diverifikasi.
 - [x] Tetapkan dan verifikasi Galang sebagai assignee seluruh issue terbuka #9–#16.
-- [ ] Tutup issue #11–#16 setelah PR #18 lulus CI, mendapat review yang diwajibkan, dan digabung.
+- [x] PR #18 lulus CI dan digabung; issue #11–#16 tertutup otomatis.
 - [ ] Konfirmasi akses board privat dan kebutuhan akses sesuai persyaratan kelompok.
 - [ ] Tetapkan due date Sprint 1 bila sesuai dengan jadwal dan persyaratan tugas.
 - [ ] Jalankan smoke test deployment hanya setelah environment deployment disiapkan; saat ini belum ada deployment yang dapat diuji.
