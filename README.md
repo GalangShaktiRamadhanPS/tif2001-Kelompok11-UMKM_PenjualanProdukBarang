@@ -1,9 +1,8 @@
 # LOKALKARYA KEDIRI - Project Mata Kuliah Software Development
 
-## Nama Anggota Kelompok 11 (TIF2001)
-1. Galang Shakti Ramadhan Putra Setiawan (QA, DevOps & Integration Specialist)
-2. [Nama Teman 1] (Backend & Database Engineer)
-3. [Nama Teman 2] (Frontend & UI/UX Specialist)
+## Kontributor Aktif
+- Galang Shakti Ramadhan Putra Setiawan (`@GalangShaktiRamadhanPS`) adalah satu-satunya kontributor aktif yang tercatat saat ini.
+- Roster formal kelompok, identitas anggota lain, dan persyaratan pengumpulan belum dikonfirmasi; jangan menganggap ini sebagai persetujuan formal anggota kelompok.
 
 ## Deskripsi Singkat Proyek
 LokalKarya Kediri merupakan platform *e-commerce hyper-lokal* untuk produk UMKM kriya, anyaman, aksesoris, dan batik khas Kediri. Aplikasi menyediakan katalog dan alur pesanan bagi pelanggan serta dashboard dasar untuk admin UMKM. Grafik tren penjualan dan fitur lain yang belum ada di aplikasi saat ini tetap menjadi rencana pengembangan, bukan klaim fitur siap pakai.
@@ -44,10 +43,11 @@ npm run dev
 ```powershell
 cd frontend
 npm ci
+Copy-Item .env.example .env
 npm run dev
 ```
 
-Backend menyediakan pemeriksaan kesehatan di `http://localhost:3000/api/health`; Vite biasanya berjalan di `http://localhost:5173`. Lihat [backend/README.md](./backend/README.md) untuk catatan API dan keamanan demo lokal.
+Backend menyediakan pemeriksaan kesehatan di `http://localhost:3000/api/health`; Vite biasanya berjalan di `http://localhost:5173`. Lihat [backend/README.md](./backend/README.md) dan [frontend/README.md](./frontend/README.md) untuk konfigurasi environment, cara menjalankan, dan batas keamanan demo lokal.
 
 Jalankan tes backend:
 
@@ -64,4 +64,6 @@ npm test
 npm run build
 ```
 
-Proposal proyek dan QA/DevOps tersedia di [T11-Proposal-LokalKarya.md](./T11-Proposal-LokalKarya.md).
+Dokumentasi tambahan:
+- Rancangan migrasi SQLite ke PostgreSQL: [docs/sqlite-postgresql-migration-plan.md](./docs/sqlite-postgresql-migration-plan.md).
+- Proposal proyek dan QA/DevOps: [T11-Proposal-LokalKarya.md](./T11-Proposal-LokalKarya.md).

@@ -207,7 +207,9 @@ app.post('/api/auth/register', async (request, response, next) => {
     const user = database.prepare('SELECT id, name, email, role FROM users WHERE id = ?').get(Number(result.lastInsertRowid));
     response.status(201).json({ user, token: issueToken(user) });
   } catch (error) {
-    if (error.code === 'SQLITE_CONSTRAINT_UNIQUE') return next(httpError(409, 'Email sudah terdaftar.'));
+    if (error.code === 'SQLITE_CONSTRAINT_UNIQUE' || error.errcode === 2067) {
+      return next(httpError(409, 'Email sudah terdaftar.'));
+    }
     return next(error);
   }
 });
