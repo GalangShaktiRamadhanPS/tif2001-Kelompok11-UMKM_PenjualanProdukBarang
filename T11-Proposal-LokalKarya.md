@@ -115,9 +115,9 @@ Catat prasyarat, langkah, hasil aktual, hasil yang diharapkan, dan bukti. Gunaka
 
 ### 2.4 CI dan hasil verifikasi lokal
 
-Workflow GitHub Actions disiapkan di `.github/workflows/ci.yml`. Workflow berjalan pada push dan pull request, menyiapkan Node.js 22, menjalankan `npm ci` dan `npm test` di `backend/` serta `frontend/`, lalu membangun frontend. Workflow tidak memerlukan secret deployment. Ia baru akan berjalan di GitHub setelah berkas dipublikasikan ke repositori.
+Workflow GitHub Actions di `.github/workflows/ci.yml` berjalan pada push dan pull request, menyiapkan Node.js 22, menjalankan `npm ci` dan `npm test` di `backend/` serta `frontend/`, lalu membangun frontend. Workflow tidak memerlukan secret deployment. Run push dan pull request pada commit `8b9d6b5` berhasil.
 
-Validasi lokal pada 10 Desember 2026 menggunakan Node.js 24.16.0: **5/5 tes backend lulus, 8/8 tes frontend lulus, dan build produksi frontend berhasil**. Status remote Actions masih kosong pada saat dokumen disusun; hasil CI GitHub belum tersedia.
+Validasi lokal pada 10 Desember 2026 menggunakan Node.js 24.16.0: **5/5 tes backend lulus, 8/8 tes frontend lulus, dan build produksi frontend berhasil**. Hasil CI GitHub pada branch ini juga sudah tersedia; tinjau status terbaru pada pull request sebelum merge.
 
 ### 2.5 Risiko dan mitigasi
 
@@ -138,7 +138,7 @@ Pada 10 Desember 2026, dibuat milestone [Sprint 1](https://github.com/GalangShak
 
 Board tersebut sudah ada sebelum pemeriksaan dan berstatus **private**. Kolom yang tersedia adalah `Backlog`, `Ready`, `In progress`, `In review`, dan `Done`; delapan issue berada di `Backlog`. Pastikan semua anggota tim yang perlu mengakses board sudah memiliki akses. Label repositori yang dipakai adalah `documentation` dan `enhancement`.
 
-Workflow Actions masih **0** pada GitHub. Workflow CI dan dua issue template pada perubahan ini masih berupa berkas lokal, belum aktif sampai dipublikasikan ke repositori.
+Workflow CI sekarang sudah berjalan dari branch fitur dan pull request [#17](https://github.com/GalangShaktiRamadhanPS/tif2001-Kelompok11-UMKM_PenjualanProdukBarang/pull/17) sudah dibuat. Push run dan PR check pada commit `8b9d6b5` berhasil. Dua issue template sudah berada di branch PR dan akan menjadi template default repositori setelah PR digabungkan.
 
 ### 3.2 Backlog usulan Sprint 1
 
@@ -172,7 +172,8 @@ Template issue yang disiapkan:
 
 - [ ] Ganti placeholder anggota dengan identitas dan peran yang telah disetujui.
 - [ ] Lengkapi persetujuan dan tanggal tanda tangan seluruh anggota.
-- [ ] Publikasikan perubahan melalui pull request; verifikasi workflow CI dan issue templates setelah digabungkan.
+- [ ] Tinjau dan gabungkan pull request #17 setelah hasil CI dan isi proposal disetujui.
+- [ ] Pastikan issue templates tersedia setelah PR digabungkan.
 - [ ] Konfirmasi anggota tim dapat mengakses project board yang saat ini privat.
 - [ ] Tetapkan due date Sprint 1 dan assignee setelah disepakati seluruh anggota.
 - [ ] Buat issue smoke test deployment bila sudah ada environment deployment yang siap diuji.
