@@ -8,7 +8,7 @@ Perlu Node.js 22.5 atau lebih baru.
 
 ```powershell
 cd backend
-npm install
+npm ci
 Copy-Item .env.example .env
 npm run dev
 ```
@@ -16,6 +16,23 @@ npm run dev
 Server berjalan di `http://localhost:3000`. Endpoint pemeriksaan: `GET /api/health`.
 
 Admin demo lokal: `admin@localkarya.test` / `KediriDemo123!`. Ganti `JWT_SECRET` dan `ADMIN_PASSWORD` di `.env` sebelum memakai backend di lingkungan selain lokal. Kredensial demo ini tidak aman untuk produksi.
+
+### Environment backend
+
+Salin `.env.example` menjadi `.env` untuk pengembangan lokal. File `.env` berisi konfigurasi lokal dan tidak boleh di-commit.
+
+| Variabel | Fungsi | Default/contoh lokal |
+|---|---|---|
+| `PORT` | Port HTTP backend | `3000` |
+| `JWT_SECRET` | Kunci penandatanganan sesi JWT | Nilai contoh di `.env.example`; ganti dengan nilai acak untuk deployment |
+| `ADMIN_NAME` | Nama admin demo yang dibuat saat database kosong | `Admin LokalKarya` |
+| `ADMIN_EMAIL` | Email admin demo awal | `admin@localkarya.test` |
+| `ADMIN_PASSWORD` | Password admin demo awal | Password demo di `.env.example`; jangan gunakan di deployment |
+| `CORS_ORIGIN` | Daftar origin browser yang diizinkan, dipisahkan koma | `http://localhost:5173,http://localhost:3000` |
+| `FRONTEND_URL` | Origin frontend yang dipakai dalam tautan reset lokal | `http://127.0.0.1:5173` |
+| `DATABASE_PATH` | Lokasi file database SQLite; variabel opsional yang tidak dicantumkan di `.env.example` | `backend/data/localkarya.sqlite` |
+
+Nilai `JWT_SECRET` dan kredensial admin contoh hanya untuk demo lokal. Rahasia deployment harus diatur pada secret manager/environment platform, bukan di repository. Jangan memakai data atau akun lokal di produksi.
 
 ### Lupa kata sandi (demo lokal)
 
@@ -26,6 +43,7 @@ Fitur ini hanya untuk demo lokal: tautan tidak dikirim lewat email. Jangan gunak
 ## Menjalankan tes
 
 ```powershell
+npm ci
 npm test
 ```
 

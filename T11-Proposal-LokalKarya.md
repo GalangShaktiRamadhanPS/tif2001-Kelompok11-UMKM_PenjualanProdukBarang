@@ -56,6 +56,12 @@ Status berikut berdasarkan pembacaan kode repositori pada 10 Desember 2026. Ters
 | Analitik | Grafik tren penjualan tujuh hari | Belum tersedia; pekerjaan lanjutan. |
 | Deployment | Hosting frontend/API dan basis data terkelola | Belum dikonfirmasi aktif; rancangan kandidat dijelaskan pada Bab II. |
 
+### 1.4 Catatan ruang lingkup MVP
+
+Usulan ruang lingkup untuk evaluasi: pelanggan dapat mendaftar/login, menjelajahi katalog berdasarkan kategori/pencarian, mengelola keranjang, membuat pesanan, melihat riwayat, dan membatalkan pesanan yang belum dikirim. Admin dapat mengelola produk/stok dan memperbarui status pesanan. Pembayaran, kalkulasi ongkos kirim, dan analitik tren penjualan tidak termasuk MVP yang tersedia saat ini.
+
+Alur dapat diuji dengan acceptance test katalog/detail, autentikasi/otorisasi, checkout dan konsistensi stok, pembatalan milik sendiri, CRUD admin, serta perubahan status. Catatan ini adalah keputusan kerja yang diusulkan oleh satu-satunya kontributor aktif, bukan persetujuan semua anggota; issue #9 tetap terbuka sampai persetujuan yang diwajibkan benar-benar diperoleh.
+
 ## BAB II — QA, DevOps, dan Integrasi
 
 ### 2.1 Arsitektur yang berjalan
@@ -106,16 +112,16 @@ Catat prasyarat, langkah, hasil aktual, hasil yang diharapkan, dan bukti. Gunaka
 
 ### 2.4 CI dan hasil verifikasi lokal
 
-Workflow GitHub Actions di `.github/workflows/ci.yml` berjalan pada push dan pull request, menyiapkan Node.js 22, menjalankan `npm ci` dan `npm test` di `backend/` serta `frontend/`, lalu membangun frontend. Workflow tidak memerlukan secret deployment. Dua pemeriksaan CI pada pull request berhasil di commit `e487a02`.
+Workflow GitHub Actions di `.github/workflows/ci.yml` berjalan pada push dan pull request, menyiapkan Node.js 22, menjalankan `npm ci` dan `npm test` di `backend/` serta `frontend/`, lalu membangun frontend. Workflow tidak memerlukan secret deployment. CI pada branch utama setelah PR #17 berhasil di commit `a9dbee7`; CI untuk perubahan backlog berikutnya harus diperiksa pada PR masing-masing.
 
-Validasi lokal pada 10 Desember 2026 menggunakan Node.js 24.16.0: **5/5 tes backend lulus, 8/8 tes frontend lulus, dan build produksi frontend berhasil**. Hasil CI GitHub pada branch ini juga sudah tersedia; tinjau status terbaru pada pull request sebelum merge.
+Validasi lokal pada 10 Desember 2026 menggunakan Node.js 24.16.0: **6/6 tes backend dan 15/15 tes frontend lulus, serta build produksi frontend berhasil** setelah `npm ci`. Tes API memakai database sementara; tes UI mencakup katalog, loading/error/kosong, produk stok rendah, CRUD admin, dan perubahan status pesanan. Pemeriksaan browser lokal pada lebar 320, 390, 700, 1.024, dan 1.440 px tidak menunjukkan horizontal overflow; pencarian Batik dan filter Anyaman menampilkan hasil yang sesuai. Ini bukan bukti uji pengguna atau deployment.
 
 ### 2.5 Risiko dan mitigasi
 
 - **Migrasi SQLite ke PostgreSQL:** siapkan migrasi teruji dan validasi transaksi sebelum mengganti database.
 - **Batas paket hosting:** periksa kuota, tidur layanan, wilayah, dan backup sebelum demo; sediakan cara menjalankan lokal.
 - **Secret dan akun demo:** gunakan secret acak pada deployment, batasi CORS, dan jangan gunakan kredensial demo lokal di produksi.
-- **Coverage backend:** pertahankan tes API untuk autentikasi, otorisasi, stok, pesanan, dan reset kata sandi.
+- **Coverage backend:** tes integrasi kini memeriksa autentikasi, otorisasi, stok, checkout, pembatalan, CRUD produk, dashboard, dan status pesanan; pertahankan saat perubahan berikutnya.
 - **Roster belum lengkap:** identitas anggota lain, persyaratan pengumpulan, dan persetujuan formal belum dikonfirmasi; jangan menyimpulkan adanya tim aktif di luar Galang.
 - **Reset kata sandi lokal:** tautan dicetak ke terminal; jangan paparkan endpoint ini sebagai layanan produksi sebelum integrasi email dan proteksi operasional ditinjau.
 
@@ -125,24 +131,24 @@ Validasi lokal pada 10 Desember 2026 menggunakan Node.js 24.16.0: **5/5 tes back
 
 Repositori: [GalangShaktiRamadhanPS/tif2001-Kelompok11-UMKM_PenjualanProdukBarang](https://github.com/GalangShaktiRamadhanPS/tif2001-Kelompok11-UMKM_PenjualanProdukBarang).
 
-Pada 10 Desember 2026, tersedia milestone [Sprint 1](https://github.com/GalangShaktiRamadhanPS/tif2001-Kelompok11-UMKM_PenjualanProdukBarang/milestone/1) tanpa due date serta delapan issue terbuka (#9–#16). Kedelapan issue sudah terlihat di [Sprint Board UMKM_PenjualanProdukBarang](https://github.com/users/GalangShaktiRamadhanPS/projects/1), berada di status `Backlog`, dan ditautkan ke milestone Sprint 1. Pemeriksaan API mengonfirmasi seluruh issue #9–#16 ditugaskan kepada `@GalangShaktiRamadhanPS`.
+Pada 10 Desember 2026, tersedia milestone [Sprint 1](https://github.com/GalangShaktiRamadhanPS/tif2001-Kelompok11-UMKM_PenjualanProdukBarang/milestone/1) tanpa due date serta delapan issue (#9–#16), seluruhnya ditugaskan kepada `@GalangShaktiRamadhanPS`. Issue terkait tersedia di [Sprint Board UMKM_PenjualanProdukBarang](https://github.com/users/GalangShaktiRamadhanPS/projects/1). Issue #9 dan #10 tetap memerlukan keputusan/persetujuan formal yang tidak dapat diberikan atas nama anggota lain; issue teknis #11–#16 dikerjakan pada branch perubahan ini dan jangan dianggap selesai di remote sebelum perubahan diverifikasi serta digabung.
 
 Board tersebut sudah ada sebelum pemeriksaan dan berstatus **private**. Kolom yang tersedia adalah `Backlog`, `Ready`, `In progress`, `In review`, dan `Done`; delapan issue berada di `Backlog`. Penugasan GitHub mencerminkan bahwa Galang mengambil tanggung jawab atas seluruh backlog aktif. Label repositori yang dipakai adalah `documentation` dan `enhancement`.
 
-Pull request [#17](https://github.com/GalangShaktiRamadhanPS/tif2001-Kelompok11-UMKM_PenjualanProdukBarang/pull/17) masih terbuka dan belum digabung. Dua pemeriksaan CI pada commit `e487a02` berhasil; merge masih diblokir karena menunggu approval review. Template issue tersedia di branch pull request dan menjadi default repositori setelah perubahan tersebut digabung.
+Pull request [#17](https://github.com/GalangShaktiRamadhanPS/tif2001-Kelompok11-UMKM_PenjualanProdukBarang/pull/17) sudah digabung ke `main` pada commit `a9dbee7`; CI push setelah merge berhasil. Merge dilakukan dengan bypass approval atas permintaan pemilik repo. Tidak ada approval reviewer, sehingga ini bukan bukti bahwa aturan review disetujui tim atau layak dilewati pada PR selanjutnya. Template issue sekarang tersedia pada branch utama.
 
 ### 3.2 Backlog usulan Sprint 1
 
 | No. | Issue | Kriteria selesai / status |
 |---:|---|---|
-| 1 | [#9 Menyepakati ruang lingkup MVP dan kriteria penerimaan](https://github.com/GalangShaktiRamadhanPS/tif2001-Kelompok11-UMKM_PenjualanProdukBarang/issues/9) | Terbuka, ditugaskan kepada Galang; rencana kerja: merumuskan ruang lingkup serta kriteria dari bukti lokal. |
-| 2 | [#10 Meninjau workflow CI dan menetapkan branch utama](https://github.com/GalangShaktiRamadhanPS/tif2001-Kelompok11-UMKM_PenjualanProdukBarang/issues/10) | Terbuka, ditugaskan kepada Galang; rencana kerja: meninjau workflow serta status branch. |
-| 3 | [#11 Memperluas tes API untuk autentikasi dan otorisasi](https://github.com/GalangShaktiRamadhanPS/tif2001-Kelompok11-UMKM_PenjualanProdukBarang/issues/11) | Terbuka, ditugaskan kepada Galang; rencana kerja: menambah tes API bila ruang lingkupnya terkonfirmasi. |
-| 4 | [#12 Menguji katalog, pencarian, filter, dan state kosong](https://github.com/GalangShaktiRamadhanPS/tif2001-Kelompok11-UMKM_PenjualanProdukBarang/issues/12) | Terbuka, ditugaskan kepada Galang; rencana kerja: menjalankan dan mencatat pengujian. |
-| 5 | [#13 Menguji checkout, validasi stok, dan pembatalan pesanan](https://github.com/GalangShaktiRamadhanPS/tif2001-Kelompok11-UMKM_PenjualanProdukBarang/issues/13) | Terbuka, ditugaskan kepada Galang; rencana kerja: menjalankan dan mencatat pengujian. |
-| 6 | [#14 Menguji fitur admin produk dan perubahan status pesanan](https://github.com/GalangShaktiRamadhanPS/tif2001-Kelompok11-UMKM_PenjualanProdukBarang/issues/14) | Terbuka, ditugaskan kepada Galang; rencana kerja: menjalankan dan mencatat pengujian. |
-| 7 | [#15 Mendokumentasikan konfigurasi environment dan cara menjalankan aplikasi](https://github.com/GalangShaktiRamadhanPS/tif2001-Kelompok11-UMKM_PenjualanProdukBarang/issues/15) | Terbuka, ditugaskan kepada Galang; rencana kerja: menyiapkan dokumentasi. |
-| 8 | [#16 Menyusun rancangan migrasi SQLite ke PostgreSQL](https://github.com/GalangShaktiRamadhanPS/tif2001-Kelompok11-UMKM_PenjualanProdukBarang/issues/16) | Terbuka, ditugaskan kepada Galang; rencana kerja: menyusun rancangan. |
+| 1 | [#9 Menyepakati ruang lingkup MVP dan kriteria penerimaan](https://github.com/GalangShaktiRamadhanPS/tif2001-Kelompok11-UMKM_PenjualanProdukBarang/issues/9) | Ruang lingkup dan batas MVP terdokumentasi; persetujuan semua anggota belum diperoleh, jadi issue tetap terbuka. |
+| 2 | [#10 Meninjau workflow CI dan menetapkan branch utama](https://github.com/GalangShaktiRamadhanPS/tif2001-Kelompok11-UMKM_PenjualanProdukBarang/issues/10) | CI dan branch `main` diverifikasi; kesepakatan formal tentang kebijakan review belum ada, jadi issue tetap terbuka. |
+| 3 | [#11 Memperluas tes API untuk autentikasi dan otorisasi](https://github.com/GalangShaktiRamadhanPS/tif2001-Kelompok11-UMKM_PenjualanProdukBarang/issues/11) | Tes API integrasi mencakup validasi/duplikasi registrasi, login, token, dan penolakan akses pelanggan ke endpoint admin. |
+| 4 | [#12 Menguji katalog, pencarian, filter, dan state kosong](https://github.com/GalangShaktiRamadhanPS/tif2001-Kelompok11-UMKM_PenjualanProdukBarang/issues/12) | Tes UI mencakup daftar, pencarian, kategori, hasil kosong, loading, dan error; endpoint detail diuji melalui tes API. Browser lokal diperiksa pada desktop dan mobile tanpa overflow horizontal. |
+| 5 | [#13 Menguji checkout, validasi stok, dan pembatalan pesanan](https://github.com/GalangShaktiRamadhanPS/tif2001-Kelompok11-UMKM_PenjualanProdukBarang/issues/13) | Tes API mencakup stok kurang, checkout, kepemilikan pesanan, pembatalan berulang, dan pemulihan stok. |
+| 6 | [#14 Menguji fitur admin produk dan perubahan status pesanan](https://github.com/GalangShaktiRamadhanPS/tif2001-Kelompok11-UMKM_PenjualanProdukBarang/issues/14) | Tes API/UI mencakup CRUD, hak akses, stok rendah, error/state kosong, dan transisi status. |
+| 7 | [#15 Mendokumentasikan konfigurasi environment dan cara menjalankan aplikasi](https://github.com/GalangShaktiRamadhanPS/tif2001-Kelompok11-UMKM_PenjualanProdukBarang/issues/15) | README backend/frontend mencantumkan variabel, fungsi, default lokal, instruksi install/start/test, health check, dan batas secret. |
+| 8 | [#16 Menyusun rancangan migrasi SQLite ke PostgreSQL](https://github.com/GalangShaktiRamadhanPS/tif2001-Kelompok11-UMKM_PenjualanProdukBarang/issues/16) | Rancangan skema, query/transaksi, cutover, validasi, rollback, dan risiko tersedia di [rencana migrasi](./docs/sqlite-postgresql-migration-plan.md). |
 | 9 | Menjalankan smoke test pada environment deployment | Usulan lokal; belum dibuat sebagai issue remote dan belum dijalankan. |
 | 10 | Mengonfirmasi roster formal dan persyaratan submisi | Usulan lokal; belum dikonfirmasi karena identitas anggota lain dan format tugas belum tersedia. |
 
@@ -158,19 +164,21 @@ Template issue yang disiapkan:
 
 - [Bug report](./.github/ISSUE_TEMPLATE/bug_report.md)
 - [Feature request](./.github/ISSUE_TEMPLATE/feature_request.md)
+- [Environment backend](./backend/README.md#environment-backend)
+- [Environment frontend](./frontend/README.md#environment-frontend)
+- [Rencana migrasi SQLite–PostgreSQL](./docs/sqlite-postgresql-migration-plan.md)
 
 ### 3.4 Kelengkapan sebelum dikumpulkan
 
-- [ ] Konfirmasi apakah anggota lain memiliki identitas, NPM, username GitHub, dan peran aktif yang sah.
-- [ ] Konfirmasi kebutuhan persetujuan dan tanda tangan formal sesuai instruksi/submisi; tidak ada tanda tangan palsu atau asumsi konsensus.
-- [ ] Minta approval reviewer yang berwenang pada pull request #17; jangan melewati aturan review.
-- [ ] Gabungkan pull request #17 setelah review dan semua persyaratan terpenuhi.
-- [ ] Verifikasi issue templates menjadi default setelah pull request #17 digabung.
+- [ ] Konfirmasi roster dan persetujuan formal sesuai instruksi pengajar; jangan mengisi identitas atau tanda tangan orang lain.
+- [ ] Sepakati kebijakan review/branch protection dengan pihak yang berwenang sebelum menyatakan issue #10 selesai.
+- [x] Pull request #17 digabung; CI main dan template issue diverifikasi.
 - [x] Tetapkan dan verifikasi Galang sebagai assignee seluruh issue terbuka #9–#16.
-- [ ] Konfirmasi akses dan kebutuhan akses project board beserta persyaratan tim yang berlaku.
+- [ ] Tutup issue #11–#16 hanya setelah PR implementasi berikutnya lulus CI dan digabung.
+- [ ] Konfirmasi akses board privat dan kebutuhan akses sesuai persyaratan kelompok.
 - [ ] Tetapkan due date Sprint 1 bila sesuai dengan jadwal dan persyaratan tugas.
-- [ ] Buat issue smoke test deployment di remote bila benar-benar diperlukan dan environment deployment siap diuji.
-- [ ] Tambahkan hasil tes/CI dan bukti deployment hanya setelah dijalankan.
+- [ ] Jalankan smoke test deployment hanya setelah environment deployment disiapkan; saat ini belum ada deployment yang dapat diuji.
+- [x] Catat hasil tes lokal dan CI hanya berdasarkan run yang berhasil.
 - [ ] Tambahkan wireframe Figma bila dibuat atau diwajibkan.
 - [ ] Cocokkan format, batas halaman/kata, sitasi, serta kebutuhan PDF dengan instruksi tugas.
 - [ ] Cocokkan proposal final dengan instruksi, roster, dan persyaratan submisi resmi sebelum dikumpulkan.
