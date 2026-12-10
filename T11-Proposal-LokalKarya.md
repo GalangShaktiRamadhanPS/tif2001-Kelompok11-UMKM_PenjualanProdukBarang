@@ -122,6 +122,7 @@ Validasi lokal pada 10 Desember 2026 menggunakan Node.js 24.16.0: **6/6 tes back
 - **Batas paket hosting:** periksa kuota, tidur layanan, wilayah, dan backup sebelum demo; sediakan cara menjalankan lokal.
 - **Secret dan akun demo:** gunakan secret acak pada deployment, batasi CORS, dan jangan gunakan kredensial demo lokal di produksi.
 - **Coverage backend:** tes integrasi kini memeriksa autentikasi, otorisasi, stok, checkout, pembatalan, CRUD produk, dashboard, dan status pesanan; pertahankan saat perubahan berikutnya.
+- **Advisori dependency:** `npm ci` melaporkan 2 advisori backend (1 moderate, 1 high) dan 1 advisori high frontend pada lockfile saat validasi; tinjau advisori sebelum deployment dan rencanakan upgrade teruji.
 - **Roster belum lengkap:** identitas anggota lain, persyaratan pengumpulan, dan persetujuan formal belum dikonfirmasi; jangan menyimpulkan adanya tim aktif di luar Galang.
 - **Reset kata sandi lokal:** tautan dicetak ke terminal; jangan paparkan endpoint ini sebagai layanan produksi sebelum integrasi email dan proteksi operasional ditinjau.
 
