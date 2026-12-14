@@ -1,11 +1,11 @@
 # TUGAS 2
 ## Konfigurasi Repositori Remote, GitHub Flow & Cloud Database Baseline
 
-**Nama:** Risfalda Hanum Ihwan  
-**NPM:** 2413020045  
-**Peran:** Client / Frontend Specialist  
-**Kelompok:** K11  
-**Platform:** Web React + Node.js Express + PostgreSQL/SQLite lokal  
+**Nama:** Risfalda Hanum Ihwan
+**NPM:** 2413020045
+**Peran:** Client / Frontend Specialist
+**Kelompok:** K11
+**Platform:** Web React + Node.js Express + PostgreSQL/SQLite lokal
 **Repositori:** https://github.com/GalangShaktiRamadhanPS/tif2001-Kelompok11-UMKM_PenjualanProdukBarang
 
 ## 1. Konfigurasi Repositori dan Struktur Folder
