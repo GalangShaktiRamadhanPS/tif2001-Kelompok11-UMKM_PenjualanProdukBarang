@@ -54,3 +54,7 @@ Sebelum cutover, simpan snapshot SQLite read-only dan catat checksum/ukuran sert
 - PostgreSQL eksternal menambah kebutuhan secret, TLS, backup/restore, connection pool, monitoring, dan pembatasan akses jaringan.
 
 Tidak ada perubahan database, konfigurasi provider, atau deployment yang dilakukan sebagai bagian dari rancangan ini.
+
+## Baseline T2
+
+Skrip `docs/database_schema.sql` menjadi baseline awal skema PostgreSQL untuk enam tabel dan indeks yang digunakan rancangan aplikasi. Skrip ini belum dijalankan pada provider cloud karena kredensial belum disediakan. `DATABASE_URL` harus disimpan di `.env` lokal atau GitHub Secrets, bukan di kode atau dokumen laporan.
