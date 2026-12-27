@@ -9,7 +9,8 @@
     "dev": "node --watch src/server.js",
     "test": "node --test",
     "lint": "eslint .",
-    "format:check": "prettier --check eslint.config.mjs package.json ../.prettierrc.json"
+    "format:check": "prettier --check eslint.config.mjs package.json ../.prettierrc.json",
+    "test:integration": "node scripts/integration-check.js"
   },
   "engines": {
     "node": ">=22.5.0"
