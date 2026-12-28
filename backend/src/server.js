@@ -8,6 +8,8 @@ const bcrypt = require('bcryptjs');
 const cors = require('cors');
 const express = require('express');
 const jwt = require('jsonwebtoken');
+const multer = require('multer');
+const { v2: cloudinary } = require('cloudinary');
 const { canCustomerCancelOrder, canTransitionOrderStatus, isValidOrderStatus } = require('./order-status');
 
 const app = express();
@@ -96,6 +98,35 @@ if (!database.prepare('SELECT id FROM users WHERE email = ?').get(adminEmail)) {
 }
 
 app.use(cors({ origin: process.env.CORS_ORIGIN?.split(',').map((origin) => origin.trim()) || true }));
+
+cloudinary.config({
+  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+  api_key: process.env.CLOUDINARY_API_KEY,
+  api_secret: process.env.CLOUDINARY_API_SECRET,
+  secure: true,
+});
+
+const uploadImage = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024 },
+  fileFilter: (_request, file, callback) => {
+    if (!file.mimetype.startsWith('image/')) {
+      callback(new Error('Berkas harus berupa gambar.'));
+      return;
+    }
+    callback(null, true);
+  },
+});
+
+function uploadToCloudinary(buffer) {
+  return new Promise((resolve, reject) => {
+    const stream = cloudinary.uploader.upload_stream(
+      { folder: process.env.CLOUDINARY_UPLOAD_FOLDER || 'localkarya/products', resource_type: 'image' },
+      (error, result) => (error ? reject(error) : resolve(result)),
+    );
+    stream.end(buffer);
+  });
+}
 app.use(express.json({ limit: '1mb' }));
 
 function httpError(status, message) {
@@ -279,6 +310,19 @@ app.post('/api/auth/reset-password', (request, response, next) => {
       database.exec('ROLLBACK');
       throw error;
     }
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.post('/api/admin/upload-image', authenticate, requireAdmin, uploadImage.single('image'), async (request, response, next) => {
+  try {
+    if (!process.env.CLOUDINARY_CLOUD_NAME || !process.env.CLOUDINARY_API_KEY || !process.env.CLOUDINARY_API_SECRET) {
+      throw httpError(503, 'Penyimpanan media cloud belum dikonfigurasi.');
+    }
+    if (!request.file) throw httpError(400, 'Berkas gambar wajib disertakan.');
+    const result = await uploadToCloudinary(request.file.buffer);
+    response.status(201).json({ imageUrl: result.secure_url, publicId: result.public_id });
   } catch (error) {
     next(error);
   }

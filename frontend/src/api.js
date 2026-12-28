@@ -1,15 +1,15 @@
 const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:3000/api').replace(/\/$/, '');
 
-export async function api(path, { token, method = 'GET', body } = {}) {
+export async function api(path, { token, method = 'GET', body, formData } = {}) {
   let response;
   try {
     response = await fetch(`${API_URL}${path}`, {
       method,
       headers: {
-        ...(body ? { 'Content-Type': 'application/json' } : {}),
+         ...(body ? { 'Content-Type': 'application/json' } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
-      ...(body ? { body: JSON.stringify(body) } : {}),
+       ...(formData ? { body: formData } : body ? { body: JSON.stringify(body) } : {}),
     });
   } catch {
     throw new Error(`Tidak dapat terhubung ke server. Pastikan backend berjalan di ${API_URL}.`);
