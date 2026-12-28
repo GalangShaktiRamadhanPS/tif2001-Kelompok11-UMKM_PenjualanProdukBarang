@@ -58,3 +58,5 @@ sehingga data yang ditambahkan dapat tereset. Migrasi ke PostgreSQL
 cloud merupakan pekerjaan lanjutan yang perlu disepakati tim; variabel
 `DATABASE_URL` sudah disiapkan pada `backend/.env.example` tetapi belum
 dibaca kode.
+
+Siklus CD diuji pada 28 Desember 2026: merge ke `main` memicu workflow CD yang memanggil deploy hook Vercel backend dan frontend.
